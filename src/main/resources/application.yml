@@ -1,0 +1,101 @@
+# Spring Boot Application Configuration
+
+spring:
+  application:
+    name: dhan-trading-cloud
+  profiles:
+    active: ${ENVIRONMENT:dev}
+
+# AWS Parameter Store configuration
+aws:
+  parameter-store:
+    prefix: /dhan-trading/${spring.profiles.active}
+
+# Dhan API client configuration
+# Rate limits effective 21st March 2026: All API rate limits reduced to 10/sec
+# Market orders via API converted to limit orders with MPP
+dhan:
+  api:
+    base-url: ${DHAN_API_BASE_URL:https://api.dhan.co/v2}
+  websocket:
+    url: ${DHAN_WEBSOCKET_URL:wss://api-feed.dhan.co}
+    depth-20-url: ${DHAN_WEBSOCKET_DEPTH_20_URL:wss://depth-api-feed.dhan.co/twentydepth}
+    version: ${DHAN_WEBSOCKET_VERSION:2}
+    auth-type: ${DHAN_WEBSOCKET_AUTH_TYPE:2}
+    reconnect:
+      initial-backoff-ms: ${DHAN_WEBSOCKET_RECONNECT_INITIAL_BACKOFF_MS:1000}
+      max-backoff-ms: ${DHAN_WEBSOCKET_RECONNECT_MAX_BACKOFF_MS:60000}
+      backoff-multiplier: ${DHAN_WEBSOCKET_RECONNECT_BACKOFF_MULTIPLIER:2.0}
+    proxy:
+      host: ${DHAN_API_PROXY_HOST:}  # IPv6 proxy host (empty for direct IPv6)
+      port: ${DHAN_API_PROXY_PORT:0}  # IPv6 proxy port (0 for direct IPv6)
+    retry:
+      max-attempts: ${DHAN_API_RETRY_MAX_ATTEMPTS:3}
+      initial-interval-ms: ${DHAN_API_RETRY_INITIAL_INTERVAL_MS:1000}
+      multiplier: ${DHAN_API_RETRY_MULTIPLIER:2.0}
+      max-interval-ms: ${DHAN_API_RETRY_MAX_INTERVAL_MS:60000}
+    circuit-breaker:
+      failure-rate-threshold: ${DHAN_API_CB_FAILURE_RATE_THRESHOLD:50}
+      wait-duration-in-open-state-ms: ${DHAN_API_CB_WAIT_DURATION_MS:30000}
+      permitted-calls-in-half-open: ${DHAN_API_CB_PERMITTED_CALLS:3}
+      sliding-window-size: ${DHAN_API_CB_SLIDING_WINDOW:10}
+    rate-limit:
+      order-limit-per-second: ${DHAN_API_ORDER_RATE_LIMIT:10}
+      data-limit-per-second: ${DHAN_API_DATA_RATE_LIMIT:10}
+      timeout-ms: ${DHAN_API_RATE_LIMIT_TIMEOUT_MS:5000}
+
+# Validation configuration
+dhan-validation:
+  max-price-change-percent: ${DHAN_VALIDATION_MAX_PRICE_CHANGE_PERCENT:10.0}
+  max-volume-spike-multiplier: ${DHAN_VALIDATION_MAX_VOLUME_SPIKE_MULTIPLIER:100.0}
+  min-depth-levels: ${DHAN_VALIDATION_MIN_DEPTH_LEVELS:1}
+  max-depth-levels: ${DHAN_VALIDATION_MAX_DEPTH_LEVELS:20}
+  max-level-price-difference-percent: ${DHAN_VALIDATION_MAX_LEVEL_PRICE_DIFFERENCE_PERCENT:5.0}
+
+# Order validation configuration
+dhan-order-validation:
+  min-quantity: ${DHAN_ORDER_MIN_QUANTITY:1}
+  max-quantity: ${DHAN_ORDER_MAX_QUANTITY:100000}
+  lot-size: ${DHAN_ORDER_LOT_SIZE:1}
+  min-price: ${DHAN_ORDER_MIN_PRICE:0.01}
+  max-price: ${DHAN_ORDER_MAX_PRICE:1000000.00}
+  tick-size: ${DHAN_ORDER_TICK_SIZE:0.05}
+  supported-order-types: ${DHAN_ORDER_SUPPORTED_ORDER_TYPES:LIMIT,MARKET,STOP_LOSS,STOP_LOSS_MARKET}
+  supported-exchange-segments: ${DHAN_ORDER_SUPPORTED_EXCHANGE_SEGMENTS:NSE_EQ,NSE_FNO,BSE_EQ,BSE_FNO,MCX_COMM}
+  supported-product-types: ${DHAN_ORDER_SUPPORTED_PRODUCT_TYPES:CNC,INTRADAY,MARGIN,MTF,CO,BO}
+
+# Market Data Cache configuration
+market-data:
+  cache:
+    ttl-seconds: ${MARKET_DATA_CACHE_TTL_SECONDS:300}
+
+# Strategy limits configuration
+strategy:
+  limits:
+    max-instruments-per-client: ${STRATEGY_MAX_INSTRUMENTS_PER_CLIENT:5000}
+
+# Strategy Definition Store configuration
+strategy-definition-store:
+  parameter-store-path-prefix: ${aws.parameter-store.prefix}/strategy-definitions
+  s3-key-prefix: strategy-definitions
+  parameter-store-size-limit: 4096
+
+# S3 Log Upload configuration
+s3-log-upload:
+  enabled: ${S3_LOG_UPLOAD_ENABLED:true}
+  bucket: ${S3_LOG_UPLOAD_BUCKET:trading-data}
+  prefix: ${S3_LOG_UPLOAD_PREFIX:logs}
+  upload-interval-minutes: ${S3_LOG_UPLOAD_INTERVAL_MINUTES:30}
+  delete-after-upload: ${S3_LOG_UPLOAD_DELETE_AFTER:true}
+
+# Logging configuration
+# Log levels and appenders are managed in logback-spring.xml (profile-based)
+# JSON structured logging in prod, plain text in dev
+logging:
+  config: classpath:logback-spring.xml
+  dir: ${LOG_DIR:/opt/trading-app/logs}
+  rotation:
+    max-file-size: ${LOG_MAX_FILE_SIZE:50MB}
+    max-history: ${LOG_MAX_HISTORY:7}
+    total-size-cap: ${LOG_TOTAL_SIZE_CAP:500MB}
+    error-total-size-cap: ${LOG_ERROR_TOTAL_SIZE_CAP:200MB}

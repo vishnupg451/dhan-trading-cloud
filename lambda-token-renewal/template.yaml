@@ -1,0 +1,64 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Lambda function for daily Dhan API token renewal
+
+Resources:
+  TokenRenewalFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: dhan-token-renewal
+      Runtime: python3.9
+      Handler: lambda_function.lambda_handler
+      CodeUri: .
+      Timeout: 60
+      MemorySize: 128
+      Environment:
+        Variables:
+          DHAN_CLIENT_ID: !Ref DhanClientId
+          DHAN_PIN: !Ref DhanPin
+          DHAN_TOTP_SECRET: !Ref DhanTotpSecret
+          PARAMETER_STORE_PATH: !Ref ParameterStorePath
+      Policies:
+        - SSMWritePolicy:
+            ParameterName: !Ref ParameterStorePath
+      Events:
+        DailyTrigger:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 1 * * ? *)  # 7:00 AM IST (UTC+5:30)
+      Tags:
+        Application: dhan-trading
+        Purpose: token-renewal
+
+Parameters:
+  DhanClientId:
+    Type: String
+    Description: Dhan client ID for token generation
+    MinLength: 1
+    
+  DhanPin:
+    Type: String
+    Description: Dhan PIN (6 digits)
+    MinLength: 6
+    MaxLength: 6
+    NoEcho: true
+    
+  DhanTotpSecret:
+    Type: String
+    Description: TOTP secret (base32 encoded)
+    MinLength: 1
+    NoEcho: true
+    
+  ParameterStorePath:
+    Type: String
+    Description: Parameter Store path to store the token
+    Default: /dhan-trading/prod/token
+    MinLength: 1
+
+Outputs:
+  FunctionArn:
+    Description: ARN of the token renewal Lambda function
+    Value: !GetAtt TokenRenewalFunction.Arn
+  FunctionName:
+    Description: Name of the token renewal Lambda function
+    Value: !Ref TokenRenewalFunction

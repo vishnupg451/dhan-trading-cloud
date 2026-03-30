@@ -1,0 +1,89 @@
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Eclipse
+.settings/
+.classpath
+.project
+.factorypath
+bin/
+.metadata/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*.swo
+*~.nib
+
+# Package Files
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Test coverage
+*.exec
+jacoco.exec
+
+# SonarQube
+.sonar/
+.scannerwork/
+
+# Secrets and credentials (NEVER commit these!)
+**/application-local.yml
+**/secrets.yml
+**/credentials.yml
+*.pem
+*.key
+*.p12
+*.jks
+.env
+.env.local
+
+# Backup files
+*.backup
+*_backup
+config-backups/
+
+# Kiro specs and config (contains project-specific data)
+.kiro/
+
+# Deployment scripts (contain server addresses)
+*.ps1
+
+# REST test files (contain test credentials)
+*.rest
+
+# Docs with infrastructure details
+docs/
+
+# Interview prep and generated diagrams
+generated-diagrams/
+

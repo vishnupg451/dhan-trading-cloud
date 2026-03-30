@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!-- Spring Boot color conversion support -->
+    <conversionRule conversionWord="clr" converterClass="org.springframework.boot.logging.logback.ColorConverter"/>
+
+    <!-- Properties from application.yml / environment -->
+    <springProperty scope="context" name="appName" source="spring.application.name" defaultValue="dhan-trading-cloud"/>
+    <springProperty scope="context" name="logMaxFileSize" source="logging.rotation.max-file-size" defaultValue="50MB"/>
+    <springProperty scope="context" name="logMaxHistory" source="logging.rotation.max-history" defaultValue="7"/>
+    <springProperty scope="context" name="logTotalSizeCap" source="logging.rotation.total-size-cap" defaultValue="500MB"/>
+    <springProperty scope="context" name="logErrorTotalSizeCap" source="logging.rotation.error-total-size-cap" defaultValue="200MB"/>
+    <springProperty scope="context" name="logDir" source="logging.dir" defaultValue="/opt/trading-app/logs"/>
+
+    <!-- ========================== -->
+    <!-- Console Appender (Plain)   -->
+    <!-- Used in dev profile        -->
+    <!-- ========================== -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %clr(%-5level) %clr([%15.15thread]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- ================================= -->
+    <!-- Console Appender (Structured JSON) -->
+    <!-- Used in prod profile              -->
+    <!-- ================================= -->
+    <appender name="JSON_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <includeMdcKeyName>clientId</includeMdcKeyName>
+            <includeMdcKeyName>orderId</includeMdcKeyName>
+            <includeMdcKeyName>strategyId</includeMdcKeyName>
+            <includeMdcKeyName>requestId</includeMdcKeyName>
+            <fieldNames>
+                <timestamp>timestamp</timestamp>
+                <version>[ignore]</version>
+            </fieldNames>
+            <timeZone>Asia/Kolkata</timeZone>
+            <shortenedLoggerNameLength>36</shortenedLoggerNameLength>
+        </encoder>
+    </appender>
+
+    <!-- ================================= -->
+    <!-- File Appender (Structured JSON)   -->
+    <!-- Writes to local file for S3 upload-->
+    <!-- Size + time-based rotation:       -->
+    <!--   - Rolls daily at midnight IST   -->
+    <!--   - Rolls when file exceeds 50MB  -->
+    <!--   - Keeps 7 days of history       -->
+    <!--   - Total cap 500MB on disk       -->
+    <!--   - Rolled files compressed (.gz)  -->
+    <!-- ================================= -->
+    <appender name="JSON_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${logDir}/trading-app.log</file>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <includeMdcKeyName>clientId</includeMdcKeyName>
+            <includeMdcKeyName>orderId</includeMdcKeyName>
+            <includeMdcKeyName>strategyId</includeMdcKeyName>
+            <includeMdcKeyName>requestId</includeMdcKeyName>
+            <fieldNames>
+                <timestamp>timestamp</timestamp>
+                <version>[ignore]</version>
+            </fieldNames>
+            <timeZone>Asia/Kolkata</timeZone>
+            <shortenedLoggerNameLength>36</shortenedLoggerNameLength>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!-- Daily rollover with index for size-based splits -->
+            <fileNamePattern>${logDir}/trading-app.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <!-- Roll when a single file exceeds this size -->
+            <maxFileSize>${logMaxFileSize}</maxFileSize>
+            <!-- Keep rolled files for this many days -->
+            <maxHistory>${logMaxHistory}</maxHistory>
+            <!-- Hard cap on total disk usage for all rolled files -->
+            <totalSizeCap>${logTotalSizeCap}</totalSizeCap>
+            <!-- Delete old files on startup if over cap -->
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+    </appender>
+
+    <!-- ================================= -->
+    <!-- Error-Only File Appender          -->
+    <!-- Separate file for quick triage    -->
+    <!-- Same rotation policy as main log  -->
+    <!-- ================================= -->
+    <appender name="ERROR_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${logDir}/trading-app-error.log</file>
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>ERROR</level>
+        </filter>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <includeMdcKeyName>clientId</includeMdcKeyName>
+            <includeMdcKeyName>orderId</includeMdcKeyName>
+            <includeMdcKeyName>strategyId</includeMdcKeyName>
+            <includeMdcKeyName>requestId</includeMdcKeyName>
+            <fieldNames>
+                <timestamp>timestamp</timestamp>
+                <version>[ignore]</version>
+            </fieldNames>
+            <timeZone>Asia/Kolkata</timeZone>
+            <shortenedLoggerNameLength>36</shortenedLoggerNameLength>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${logDir}/trading-app-error.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>${logMaxFileSize}</maxFileSize>
+            <maxHistory>${logMaxHistory}</maxHistory>
+            <totalSizeCap>${logErrorTotalSizeCap}</totalSizeCap>
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+    </appender>
+
+    <!-- ========================== -->
+    <!-- Dev Profile                -->
+    <!-- Plain text to console      -->
+    <!-- ========================== -->
+    <springProfile name="dev">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+        <logger name="vpg.cloudtrading.dhan" level="DEBUG"/>
+        <logger name="org.springframework.security" level="DEBUG"/>
+    </springProfile>
+
+    <!-- ========================== -->
+    <!-- Prod Profile               -->
+    <!-- Plain text to console      -->
+    <!-- JSON to file for S3 upload -->
+    <!-- ========================== -->
+    <springProfile name="prod">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="JSON_FILE"/>
+            <appender-ref ref="ERROR_FILE"/>
+        </root>
+        <logger name="vpg.cloudtrading.dhan" level="INFO"/>
+        <logger name="org.springframework.security" level="WARN"/>
+    </springProfile>
+
+    <!-- ========================== -->
+    <!-- Default (no profile)       -->
+    <!-- Plain text to console      -->
+    <!-- ========================== -->
+    <springProfile name="default">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+</configuration>
